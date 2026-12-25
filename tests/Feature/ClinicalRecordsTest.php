@@ -264,6 +264,29 @@ class ClinicalRecordsTest extends TestCase
         $this->post("/cryo/{$specimen->id}/update", ['expiry_date' => '2000-01-01'])->assertSessionHasErrors('expiry_date');
     }
 
+    public function test_antenatal_record_is_linked_to_the_couple_of_its_cycle(): void
+    {
+        $this->signInWithDemoData();
+        $cycle = IvfCycle::doesntHave('antenatalRecords')->firstOrFail();
+
+        $this->post('/anc', ['cycle_id' => $cycle->id, 'edd' => '2027-01-01', 'gravida' => 1, 'para' => 0, 'risk_classification' => 'Low', 'pregnancy_status' => 'Ongoing', 'obstetrician_name' => 'Dr A'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('antenatal_records', ['cycle_id' => $cycle->id, 'couple_id' => $cycle->couple_id]);
+    }
+
+    public function test_failure_analysis_marks_the_cycle_as_failed(): void
+    {
+        $this->signInWithDemoData();
+        $cycle = IvfCycle::doesntHave('outcome')->firstOrFail();
+
+        $this->post('/failures/rca', ['cycle_id' => $cycle->id, 'failure_stage' => 'Fertilization Arrest', 'root_cause_analysis' => 'Low yield'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('cycle_outcomes', ['cycle_id' => $cycle->id, 'is_failure' => true, 'result_status' => 'Negative']);
+        $this->assertSame('Outcome_Failed', $cycle->fresh()->status);
+    }
+
     public function test_clinic_settings_are_saved(): void
     {
         $this->signInWithDemoData();
