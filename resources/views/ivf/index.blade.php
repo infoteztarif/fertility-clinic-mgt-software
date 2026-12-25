@@ -11,17 +11,17 @@
             <div class="metric-card">
                 <div class="metric-label">Enquiries & Leads</div>
                 <div class="metric-value">{{ $metrics['total_leads'] }}</div>
-                <div class="metric-sub">Active CRM pipeline</div>
+                <div class="metric-sub">All enquiries</div>
             </div>
             <div class="metric-card">
                 <div class="metric-label">Registered Couples</div>
                 <div class="metric-value">{{ $metrics['active_couples'] }}</div>
-                <div class="metric-sub">Verified legal consents</div>
+                <div class="metric-sub">Couples on file</div>
             </div>
             <div class="metric-card">
                 <div class="metric-label">Active Stimulation</div>
                 <div class="metric-value">{{ $metrics['cycles_underway'] }}</div>
-                <div class="metric-sub">Daily ultrasound logs</div>
+                <div class="metric-sub">Cycles in progress</div>
             </div>
             <div class="metric-card">
                 <div class="metric-label">Re-attempts Managed</div>
@@ -39,60 +39,39 @@
                 <div class="metric-sub">Live birth graduations</div>
             </div>
             <div class="metric-card">
-                <div class="metric-label">Vaccines Tracked</div>
+                <div class="metric-label">Vaccines Due</div>
                 <div class="metric-value">{{ $metrics['vaccines_due'] }}</div>
-                <div class="metric-sub">Scheduled milestones</div>
+                <div class="metric-sub">Not yet given</div>
             </div>
         </div>
         <div class="panel">
             <div class="panel-header">
                 <div>
                     <div class="panel-title">Clinical Performance & Quality Benchmarks</div>
-                    <div class="panel-desc">Real-time success rates, embryology lab benchmarks, and clinical outcome metrics</div>
+                    <div class="panel-desc">Calculated from the records in this system</div>
                 </div>
             </div>
 
             <div style="padding: 1.5rem; background: #ffffff;">
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; background: transparent;">
-                    <div class="metric-card">
-                        <div class="metric-label">Clinical Pregnancy Rate (CPR)</div>
-                        <div class="metric-value">66.7%</div>
-                        <div class="metric-sub">Confirmed gestational sac</div>
-                    </div>
-                    <div class="metric-card">
-                        <div class="metric-label">2PN Fertilization Rate</div>
-                        <div class="metric-value">84.2%</div>
-                        <div class="metric-sub">Target benchmark: > 75%</div>
-                    </div>
-                    <div class="metric-card">
-                        <div class="metric-label">Day 5 Blastulation Rate</div>
-                        <div class="metric-value">61.5%</div>
-                        <div class="metric-sub">Gardner Grade 1 & 2 blasts</div>
-                    </div>
-                    <div class="metric-card">
-                        <div class="metric-label">Single Embryo Transfer (SET)</div>
-                        <div class="metric-value">100.0%</div>
-                        <div class="metric-sub">Zero multiple order risk</div>
-                    </div>
-                    <div class="metric-card">
-                        <div class="metric-label">Embryo Cryo Survival</div>
-                        <div class="metric-value">100.0%</div>
-                        <div class="metric-sub">Post-thaw recovery rate</div>
-                    </div>
-                    <div class="metric-card">
-                        <div class="metric-label">Live Birth Take-Home Rate</div>
-                        <div class="metric-value">100.0%</div>
-                        <div class="metric-sub">Term healthy deliveries</div>
-                    </div>
+                    @foreach($benchmarks as $benchmark)
+                        <div class="metric-card">
+                            <div class="metric-label">{{ $benchmark['label'] }}</div>
+                            <div class="metric-value">{{ $benchmark['rate'] === null ? '—' : number_format($benchmark['rate'], 1).'%' }}</div>
+                            <div class="metric-bar"><span style="width: {{ min(100, $benchmark['rate'] ?? 0) }}%"></span></div>
+                            <div class="metric-sub">{{ $benchmark['rate'] === null ? 'No data yet' : $benchmark['sub'] }}</div>
+                        </div>
+                    @endforeach
                 </div>
             </div>
         </div>
 
         <!-- QUICK SUMMARY TABLES ON OVERVIEW -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+        <div class="overview-grid">
+            @if(Auth::user()->canAccessTab('cycles'))
             <div class="panel">
                 <div class="panel-header">
-                    <div class="panel-title">Active Treatment Cycles</div>
+                    <div class="panel-title">Recent Treatment Cycles</div>
                     <a href="{{ route('ivf.home', ['tab' => 'cycles']) }}" class="btn btn-outline btn-sm">Manage Cycles &rarr;</a>
                 </div>
                 <div class="table-responsive">
@@ -115,9 +94,7 @@
                                     </td>
                                     <td>{{ $cycle->protocol_name }}</td>
                                     <td>
-                                        <span class="tag {{ $cycle->status === 'Stimulation' ? 'tag-black' : 'tag-outline' }}">
-                                            {{ str_replace('_', ' ', $cycle->status) }}
-                                        </span>
+                                        <x-status :value="$cycle->status" />
                                     </td>
                                 </tr>
                             @endforeach
@@ -126,6 +103,9 @@
                 </div>
             </div>
 
+            @endif
+
+            @if(Auth::user()->canAccessTab('pediatrics'))
             <div class="panel">
                 <div class="panel-header">
                     <div class="panel-title">Upcoming Pediatric Vaccinations</div>
@@ -142,10 +122,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @php
-                                $recentVaccines = \App\Models\VaccinationSchedule::with('baby.deliveryRecord.antenatalRecord.couple.wife')->take(4)->get();
-                            @endphp
-                            @foreach($recentVaccines as $vac)
+                            @foreach($upcomingVaccines as $vac)
                                 <tr>
                                     <td>
                                         <strong>{{ $vac->baby->baby_name }}</strong>
@@ -154,9 +131,7 @@
                                     <td>{{ $vac->vaccine_name }}</td>
                                     <td class="mono">{{ $vac->milestone_stage }}</td>
                                     <td>
-                                        <span class="tag {{ $vac->status === 'Administered' ? 'tag-black' : 'tag-outline' }}">
-                                            {{ $vac->status }}
-                                        </span>
+                                        <x-status :value="$vac->currentStatus()" />
                                     </td>
                                 </tr>
                             @endforeach
@@ -164,6 +139,7 @@
                     </table>
                 </div>
             </div>
+            @endif
         </div>
     @endif
 
@@ -210,16 +186,14 @@
                                 <td>{{ $lead->infertility_years }} yrs ({{ $lead->infertility_type }})</td>
                                 <td>{{ $lead->source }}</td>
                                 <td>
-                                    <span class="tag {{ $lead->status === 'Converted' ? 'tag-black' : 'tag-outline' }}">
-                                        {{ $lead->status }}
-                                    </span>
+                                    <x-status :value="$lead->status" />
                                 </td>
                                 <td style="max-width: 220px;">{{ $lead->notes }}</td>
                                 <td class="text-right">
                                     <button type="button" class="btn btn-outline btn-sm" onclick="openModal('editLeadModal_{{ $lead->id }}')">Edit</button>
-                                    <form action="{{ route('ivf.leads.delete', $lead->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Remove lead {{ $lead->lead_code }}?');">
+                                    <form action="{{ route('ivf.leads.delete', $lead->id) }}" method="POST" style="display: inline;" data-confirm="Remove lead {{ $lead->lead_code }}?">
                                         @csrf
-                                        <button type="submit" class="btn btn-outline btn-sm" style="color: #000000;">Delete</button>
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                                     </form>
                                 </td>
                             </tr>
@@ -439,19 +413,21 @@
                                 </td>
                                 <td>
                                     <button type="button" class="btn btn-outline btn-sm" onclick="openModal('consentModal_{{ $cpl->id }}')" style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; font-size: 11px;" title="View legal ART & ICMR informed consent document">
-                                        <span class="tag tag-black" style="font-size: 9.5px; padding: 1px 5px;">{{ $cpl->consent_status }}</span>
+                                        <x-status :value="$cpl->consent_status" />
                                         @if($cpl->consent_file_path)
                                             <span style="font-size: 10px; font-weight: 700; background: #000; color: #fff; padding: 0 4px; border-radius: 2px;">FILE</span>
                                         @endif
                                         <span style="text-decoration: underline; font-weight: 600;">View &rarr;</span>
                                     </button>
                                 </td>
-                                <td class="text-right">
-                                    <button type="button" class="btn btn-black btn-sm" onclick="openModal('startCycleModal_{{ $cpl->id }}')">+ Start Cycle</button>
+                                <td class="text-right" style="white-space: normal; min-width: 150px;">
+                                    @if(Auth::user()->canAccessTab('cycles'))
+                                        <button type="button" class="btn btn-black btn-sm" onclick="openModal('startCycleModal_{{ $cpl->id }}')">+ Start Cycle</button>
+                                    @endif
                                     <button type="button" class="btn btn-outline btn-sm" onclick="openModal('editCoupleModal_{{ $cpl->id }}')">Edit Profile & Lab</button>
-                                    <form action="{{ route('ivf.couples.delete', $cpl->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Remove couple {{ $cpl->couple_code }}?');">
+                                    <form action="{{ route('ivf.couples.delete', $cpl->id) }}" method="POST" style="display: inline;" data-confirm="Remove couple {{ $cpl->couple_code }}?">
                                         @csrf
-                                        <button type="submit" class="btn btn-outline btn-sm">Delete</button>
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                                     </form>
                                 </td>
                             </tr>
@@ -533,7 +509,7 @@
                                         </div>
 
                                         <!-- SIGNED PHYSICAL SCAN ATTACHMENT SECTION -->
-                                        <div style="margin-top: 1.5rem; border-top: 2px solid #000000; padding-top: 1rem;">
+                                        <div class="no-print" style="margin-top: 1.5rem; border-top: 1px solid var(--border-light); padding-top: 1rem;">
                                             <div style="font-weight: 800; font-size: 12px; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 8px;">
                                                 Signed Physical Consent Scan / Uploaded Document
                                             </div>
@@ -553,7 +529,7 @@
                                                         <a href="{{ route('ivf.couples.view_consent_file', $cpl->id) }}" target="_blank" class="btn btn-black btn-sm" style="font-size: 11px;">
                                                             View / Download Document &nearr;
                                                         </a>
-                                                        <form action="{{ route('ivf.couples.remove_consent_file', $cpl->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to remove the uploaded signed document?');">
+                                                        <form action="{{ route('ivf.couples.remove_consent_file', $cpl->id) }}" method="POST" style="display: inline;" data-confirm="Are you sure you want to remove the uploaded signed document?">
                                                             @csrf
                                                             <button type="submit" class="btn btn-outline btn-sm" style="font-size: 11px;">Remove File</button>
                                                         </form>
@@ -970,15 +946,13 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <span class="tag {{ $cyc->status === 'Stimulation' ? 'tag-black' : 'tag-outline' }}">
-                                        {{ str_replace('_', ' ', $cyc->status) }}
-                                    </span>
+                                    <x-status :value="$cyc->status" />
                                 </td>
                                 <td class="text-right">
                                     <button type="button" class="btn btn-outline btn-sm" onclick="openModal('editCycleModal_{{ $cyc->id }}')">Edit Cycle</button>
-                                    <form action="{{ route('ivf.cycles.delete', $cyc->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Remove cycle CYC-{{ $cyc->id }}?');">
+                                    <form action="{{ route('ivf.cycles.delete', $cyc->id) }}" method="POST" style="display: inline;" data-confirm="Remove cycle CYC-{{ $cyc->id }}?">
                                         @csrf
-                                        <button type="submit" class="btn btn-outline btn-sm">Del</button>
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                                     </form>
                                 </td>
                             </tr>
@@ -1084,9 +1058,9 @@
                                 <td>{{ $scan->gonadotropin_dose_given ?? '—' }}</td>
                                 <td class="text-right">
                                     <button type="button" class="btn btn-outline btn-sm" onclick="openModal('editScanModal_{{ $scan->id }}')">Edit</button>
-                                    <form action="{{ route('ivf.scans.delete', $scan->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Delete scan record for Day {{ $scan->cycle_day }}?');">
+                                    <form action="{{ route('ivf.scans.delete', $scan->id) }}" method="POST" style="display: inline;" data-confirm="Delete scan record for Day {{ $scan->cycle_day }}?">
                                         @csrf
-                                        <button type="submit" class="btn btn-outline btn-sm">Del</button>
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                                     </form>
                                 </td>
                             </tr>
@@ -1176,7 +1150,7 @@
                                 </select>
                                 <div style="font-size: 11px; margin-top: 4px; color: #666; display: flex; justify-content: space-between;">
                                     <span><span id="new_cycle_couple_select_count">{{ count($couples) }}</span> couples registered</span>
-                                    <a href="javascript:void(0)" onclick="closeModal('newCycleModal'); openModal('newCoupleModal');" style="color: #000; text-decoration: underline; font-weight: bold;">+ Register New Couple &rarr;</a>
+                                    <a href="javascript:void(0)" onclick="closeModal('newCycleModal'); openModal('newCoupleModal');" style="color: var(--accent); text-decoration: underline; font-weight: bold;">+ Register New Couple &rarr;</a>
                                 </div>
                             </div>
                             <div class="form-group">
@@ -1276,7 +1250,7 @@
                                 </select>
                                 <div style="font-size: 11px; margin-top: 4px; color: #666; display: flex; justify-content: space-between;">
                                     <span><span id="scan_cycle_select_count">{{ count($cycles) + count($couplesWithoutCycle) }}</span> treatment choices available</span>
-                                    <a href="javascript:void(0)" onclick="closeModal('newScanModal'); openModal('newCycleModal');" style="color: #000; text-decoration: underline; font-weight: bold;">+ Or Start a Full Treatment Cycle &rarr;</a>
+                                    <a href="javascript:void(0)" onclick="closeModal('newScanModal'); openModal('newCycleModal');" style="color: var(--accent); text-decoration: underline; font-weight: bold;">+ Or Start a Full Treatment Cycle &rarr;</a>
                                 </div>
                             </div>
                             <div class="form-group">
@@ -1285,7 +1259,7 @@
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Day of Stimulation *</label>
-                                <input type="number" name="cycle_day" class="form-control" value="8" min="1" max="25" required>
+                                <input type="number" name="cycle_day" class="form-control" placeholder="e.g. 8" min="1" max="25" required>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Right Ovary Follicles (mm) *</label>
@@ -1297,7 +1271,7 @@
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Endometrial Thickness (mm) *</label>
-                                <input type="number" step="0.1" name="endometrium_thickness_mm" class="form-control" value="8.5" required>
+                                <input type="number" step="0.1" name="endometrium_thickness_mm" class="form-control" placeholder="e.g. 8.5" required>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Endometrial Pattern</label>
@@ -1377,13 +1351,13 @@
                                 <td class="mono">{{ $lab->day3_cleaved_count }} Cleaved</td>
                                 <td class="mono font-bold">{{ $lab->day5_blast_count }} Blasts</td>
                                 <td style="max-width: 340px; min-width: 240px; white-space: normal;">
-                                    <span class="tag tag-black mono" style="white-space: normal; display: inline-block; word-break: break-word; line-height: 1.45; padding: 5px 8px; border-radius: 0;">{{ $lab->blastocyst_grades ?? 'Arrested' }}</span>
+                                    <span class="tag tag-black mono" style="white-space: normal; display: inline-block; word-break: break-word; line-height: 1.45; padding: 5px 8px;">{{ $lab->blastocyst_grades ?? 'Arrested' }}</span>
                                 </td>
                                 <td class="text-right" style="white-space: nowrap;">
                                     <button type="button" class="btn btn-outline btn-sm" onclick="openModal('editLabModal_{{ $lab->id }}')">Edit Lab Data</button>
-                                    <form action="{{ route('ivf.lab.delete', $lab->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Remove lab record for CYC-{{ $lab->cycle_id }}?');">
+                                    <form action="{{ route('ivf.lab.delete', $lab->id) }}" method="POST" style="display: inline;" data-confirm="Remove lab record for CYC-{{ $lab->cycle_id }}?">
                                         @csrf
-                                        <button type="submit" class="btn btn-outline btn-sm">Del</button>
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                                     </form>
                                 </td>
                             </tr>
@@ -1486,31 +1460,31 @@
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Total Oocytes Retrieved (Eggs) *</label>
-                                <input type="number" name="oocytes_retrieved" class="form-control" value="12" min="0" required>
+                                <input type="number" name="oocytes_retrieved" class="form-control" placeholder="e.g. 12" min="0" required>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">MII Mature Oocytes *</label>
-                                <input type="number" name="mii_mature_count" class="form-control" value="10" min="0" required>
+                                <input type="number" name="mii_mature_count" class="form-control" placeholder="e.g. 10" min="0" required>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">MI Intermediate Count</label>
-                                <input type="number" name="mi_count" class="form-control" value="1" min="0">
+                                <input type="number" name="mi_count" class="form-control" placeholder="e.g. 1" min="0">
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Germinal Vesicle (GV) Count</label>
-                                <input type="number" name="gv_count" class="form-control" value="1" min="0">
+                                <input type="number" name="gv_count" class="form-control" placeholder="e.g. 1" min="0">
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Fertilized Oocytes (2PN) *</label>
-                                <input type="number" name="fertilized_2pn_count" class="form-control" value="8" min="0" required>
+                                <input type="number" name="fertilized_2pn_count" class="form-control" placeholder="e.g. 8" min="0" required>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Day 3 Cleaved Embryos</label>
-                                <input type="number" name="day3_cleaved_count" class="form-control" value="7" min="0">
+                                <input type="number" name="day3_cleaved_count" class="form-control" placeholder="e.g. 7" min="0">
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Day 5/6 Usable Blastocysts</label>
-                                <input type="number" name="day5_blast_count" class="form-control" value="4" min="0">
+                                <input type="number" name="day5_blast_count" class="form-control" placeholder="e.g. 4" min="0">
                             </div>
                             <div class="form-group" style="grid-column: 1 / -1;">
                                 <label class="form-label">Blastocyst Gardner Grades (e.g. Day 5: 4AA, 4AB, 3BB)</label>
@@ -1593,23 +1567,23 @@
                                     <div class="text-muted" style="font-size: 10.5px;">Ease: {{ $et->ease_of_transfer }}</div>
                                 </td>
                                 <td class="mono font-bold">
-                                    {{ $outcome && $outcome->betahcg_day14 ? $outcome->betahcg_day14 . ' mIU/mL' : 'Pending' }}
+                                    {{ $outcome && $outcome->betahcg_day14 !== null ? $outcome->betahcg_day14 . ' mIU/mL' : 'Pending' }}
                                 </td>
                                 <td>
                                     @if($outcome && $outcome->result_status === 'Positive')
-                                        <span class="tag tag-black">POSITIVE ({{ $outcome->gestational_sacs }} SAC, HEARTBEAT +)</span>
+                                        <x-status value="Positive">Positive ({{ $outcome->gestational_sacs }} sac{{ $outcome->fetal_heartbeat ? ', heartbeat +' : '' }})</x-status>
                                     @else
-                                        <span class="tag tag-outline">{{ $outcome->result_status ?? 'Pending' }}</span>
+                                        <x-status :value="$outcome->result_status ?? 'Pending'" />
                                     @endif
                                 </td>
                                 <td class="text-right" style="white-space: nowrap;">
                                     <button type="button" class="btn btn-outline btn-sm" onclick="openModal('editTransferModal_{{ $et->id }}')">Edit ET</button>
                                     @if($outcome)
-                                        <button type="button" class="btn btn-black btn-sm" onclick="openModal('editOutcomeModal_{{ $outcome->id }}')">Edit hCG</button>
+                                        <button type="button" class="btn btn-black btn-sm" onclick="openModal('editOutcomeModal_{{ $outcome->id }}')">{{ $outcome->result_status === 'Pending' ? 'Enter result' : 'Edit result' }}</button>
                                     @endif
-                                    <form action="{{ route('ivf.transfers.delete', $et->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Remove transfer record for CYC-{{ $et->cycle_id }}?');">
+                                    <form action="{{ route('ivf.transfers.delete', $et->id) }}" method="POST" style="display: inline;" data-confirm="Remove transfer record for CYC-{{ $et->cycle_id }}?">
                                         @csrf
-                                        <button type="submit" class="btn btn-outline btn-sm">Del</button>
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                                     </form>
                                 </td>
                             </tr>
@@ -1677,6 +1651,7 @@
                                                     <div class="form-group">
                                                         <label class="form-label">Clinical Pregnancy Status *</label>
                                                         <select name="result_status" class="form-control">
+                                                            <option value="Pending" {{ $outcome->result_status === 'Pending' ? 'selected' : '' }}>Pending (Awaiting Blood Test)</option>
                                                             <option value="Positive" {{ $outcome->result_status === 'Positive' ? 'selected' : '' }}>Positive (Intrauterine Sac)</option>
                                                             <option value="Negative" {{ $outcome->result_status === 'Negative' ? 'selected' : '' }}>Negative (< 5 mIU/mL)</option>
                                                             <option value="Biochemical Pregnancy" {{ $outcome->result_status === 'Biochemical Pregnancy' ? 'selected' : '' }}>Biochemical Pregnancy</option>
@@ -1686,6 +1661,13 @@
                                                     <div class="form-group">
                                                         <label class="form-label">Gestational Sacs Count</label>
                                                         <input type="number" name="gestational_sacs" class="form-control" value="{{ $outcome->gestational_sacs }}">
+                                                    </div>
+                                                    <div class="form-group">
+                                                        <label class="form-label">Fetal Heartbeat</label>
+                                                        <select name="fetal_heartbeat" class="form-control">
+                                                            <option value="0" {{ $outcome->fetal_heartbeat ? '' : 'selected' }}>Not confirmed</option>
+                                                            <option value="1" {{ $outcome->fetal_heartbeat ? 'selected' : '' }}>Confirmed on ultrasound</option>
+                                                        </select>
                                                     </div>
                                                 </div>
                                             </div>
@@ -1746,7 +1728,7 @@
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Embryos Selected &amp; Grade *</label>
-                                <input type="text" name="embryos_selected" class="form-control" placeholder="e.g. 1x Day 5 Blastocyst (4AA)" value="1x Day 5 Blastocyst (4AA)" required>
+                                <input type="text" name="embryos_selected" class="form-control" placeholder="e.g. 1x Day 5 Blastocyst (4AA)" required>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Transfer Catheter Type</label>
@@ -1820,11 +1802,11 @@
             </div>
 
             @foreach($failures as $fail)
-                <div style="border-bottom: 2px solid var(--border-strong); padding: 1.5rem; background: #ffffff;">
+                <div style="border-bottom: 1px solid var(--border-light); padding: 1.5rem; background: #ffffff;">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
                         <div>
                             <div style="font-size: 15px; font-weight: 700;">
-                                Couple: {{ $fail->cycle->couple->wife->first_name }} & {{ $fail->cycle->couple->husband->first_name }} Patel ({{ $fail->cycle->couple->couple_code }})
+                                Couple: {{ $fail->cycle->couple->wife->first_name }} {{ $fail->cycle->couple->wife->last_name }}{{ $fail->cycle->couple->husband ? ' & '.$fail->cycle->couple->husband->first_name.' '.$fail->cycle->couple->husband->last_name : '' }} ({{ $fail->cycle->couple->couple_code }})
                             </div>
                             <div class="mono text-muted" style="font-size: 11.5px; margin-top: 2px;">
                                 Failed Attempt: Cycle #{{ $fail->cycle->cycle_number }} (CYC-{{ $fail->cycle->id }}) | Protocol: {{ $fail->cycle->protocol_name }}
@@ -1833,9 +1815,9 @@
                         <div style="display: flex; gap: 0.5rem; align-items: center;">
                             <span class="tag tag-black">FAILURE CLASSIFICATION: {{ $fail->failure_stage }}</span>
                             <button type="button" class="btn btn-outline btn-sm" onclick="openModal('editRcaModal_{{ $fail->id }}')">Edit RCA &amp; Strategy</button>
-                            <form action="{{ route('ivf.failures.delete', $fail->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Remove failure RCA for CYC-{{ $fail->cycle_id }}?');">
+                            <form action="{{ route('ivf.failures.delete', $fail->id) }}" method="POST" style="display: inline;" data-confirm="Remove failure RCA for CYC-{{ $fail->cycle_id }}?">
                                 @csrf
-                                <button type="submit" class="btn btn-outline btn-sm">Del</button>
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                             </form>
                         </div>
                     </div>
@@ -1848,10 +1830,11 @@
                             </div>
                             <div style="padding: 1rem; font-size: 12.5px;">
                                 <div class="mb-2"><strong>Protocol:</strong> {{ $fail->cycle->protocol_name }}</div>
-                                <div class="mb-2"><strong>Oocytes Retrieved:</strong> 4 oocytes (Only 2 MII mature)</div>
-                                <div class="mb-2"><strong>Semen Technique:</strong> Standard Swim-up (Untreated high DFI: 38%)</div>
-                                <div class="mb-2"><strong>Embryo Yield:</strong> Day 3 arrest. 0 Blastocysts formed.</div>
-                                <div class="mb-2"><strong>Beta-hCG:</strong> 1.2 mIU/mL (Negative)</div>
+                                @php $failedLab = $fail->cycle->labRecord; @endphp
+                                <div class="mb-2"><strong>Oocytes Retrieved:</strong> {{ $failedLab ? "{$failedLab->oocytes_retrieved} ({$failedLab->mii_mature_count} mature)" : 'Not recorded' }}</div>
+                                <div class="mb-2"><strong>Insemination:</strong> {{ $failedLab->insemination_method ?? 'Not recorded' }}</div>
+                                <div class="mb-2"><strong>Embryo Yield:</strong> {{ $failedLab ? "{$failedLab->fertilized_2pn_count} fertilized, {$failedLab->day5_blast_count} blastocysts" : 'Not recorded' }}</div>
+                                <div class="mb-2"><strong>Beta-hCG:</strong> {{ $fail->betahcg_day14 !== null ? "{$fail->betahcg_day14} mIU/mL" : 'Not recorded' }} ({{ $fail->result_status }})</div>
                                 <div style="margin-top: 1rem; padding: 0.75rem; background: #fafafa; border: 1px solid var(--border-light); font-size: 11.5px;">
                                     <strong>Root Cause Debriefing:</strong><br>
                                     {{ $fail->root_cause_analysis }}
@@ -1860,14 +1843,22 @@
                         </div>
 
                         <div class="panel" style="margin: 0; border: 1px solid var(--border-strong);">
-                            <div style="padding: 0.75rem 1rem; background: #000000; color: #ffffff; font-weight: 700; font-family: var(--font-mono); font-size: 11px; border-bottom: 1px solid var(--border-strong);">
-                                RE-ATTEMPT STRATEGY & ADAPTED PROTOCOL (CYCLE #2)
+                            <div style="padding: 0.75rem 1rem; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-family: var(--font-mono); font-size: 11px; border-bottom: 1px solid var(--border-strong);">
+                                RE-ATTEMPT STRATEGY{{ $fail->cycle->reattempts->first() ? ' (CYCLE #'.$fail->cycle->reattempts->first()->cycle_number.')' : '' }}
                             </div>
                             <div style="padding: 1rem; font-size: 12.5px;">
-                                <div class="mb-2"><strong>Target Protocol:</strong> Microdose Agonist Flare + Growth Hormone Priming</div>
-                                <div class="mb-2"><strong>Advanced Andrology:</strong> Zymot Microfluidic sorting to filter out fragmented sperm</div>
-                                <div class="mb-2"><strong>Lab Intervention:</strong> Calcium Ionophore A23187 oocyte activation</div>
-                                <div class="mb-2"><strong>Outcome Achieved:</strong> 8 oocytes, 7 MII, 3 Grade-1 Blastocysts (4AA/4AB/3BB) frozen!</div>
+                                @php
+                                    $reattempt = $fail->cycle->reattempts->first();
+                                    $reattemptLab = $reattempt?->labRecord;
+                                @endphp
+                                @if($reattempt)
+                                    <div class="mb-2"><strong>Protocol:</strong> {{ $reattempt->protocol_name }}</div>
+                                    <div class="mb-2"><strong>Status:</strong> <x-status :value="$reattempt->status" /></div>
+                                    <div class="mb-2"><strong>Oocytes Retrieved:</strong> {{ $reattemptLab ? "{$reattemptLab->oocytes_retrieved} ({$reattemptLab->mii_mature_count} mature)" : 'Not recorded yet' }}</div>
+                                    <div class="mb-2"><strong>Embryo Yield:</strong> {{ $reattemptLab ? "{$reattemptLab->fertilized_2pn_count} fertilized, {$reattemptLab->day5_blast_count} blastocysts" : 'Not recorded yet' }}</div>
+                                @else
+                                    <div class="mb-2 text-muted">No re-attempt cycle has been started yet.</div>
+                                @endif
                                 <div style="margin-top: 1rem; padding: 0.75rem; background: #f4f4f5; border: 1px solid var(--border-strong); font-size: 11.5px;">
                                     <strong>Protocol Optimization Notes:</strong><br>
                                     {{ $fail->reattempt_strategy }}
@@ -2074,12 +2065,12 @@
                                 <td>{{ $anc->nt_scan_result ?? 'Scheduled' }}</td>
                                 <td>{{ $anc->anomaly_scan_result ?? 'Scheduled' }}</td>
                                 <td>{{ $anc->obstetrician_name }}</td>
-                                <td><span class="tag tag-black">{{ $anc->pregnancy_status }}</span></td>
+                                <td><x-status :value="$anc->pregnancy_status" /></td>
                                 <td class="text-right" style="white-space: nowrap;">
                                     <button type="button" class="btn btn-outline btn-sm" onclick="openModal('editAncModal_{{ $anc->id }}')">Edit ANC</button>
-                                    <form action="{{ route('ivf.anc.delete', $anc->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Remove ANC record ANC-{{ $anc->id }}?');">
+                                    <form action="{{ route('ivf.anc.delete', $anc->id) }}" method="POST" style="display: inline;" data-confirm="Remove ANC record ANC-{{ $anc->id }}?">
                                         @csrf
-                                        <button type="submit" class="btn btn-outline btn-sm">Del</button>
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                                     </form>
                                 </td>
                             </tr>
@@ -2274,9 +2265,9 @@
                                 </td>
                                 <td class="text-right" style="white-space: nowrap;">
                                     <button type="button" class="btn btn-outline btn-sm" onclick="openModal('editDeliveryModal_{{ $del->id }}')">Edit Delivery</button>
-                                    <form action="{{ route('ivf.deliveries.delete', $del->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Remove delivery record DEL-{{ $del->id }}?');">
+                                    <form action="{{ route('ivf.deliveries.delete', $del->id) }}" method="POST" style="display: inline;" data-confirm="Remove delivery record DEL-{{ $del->id }}?">
                                         @csrf
-                                        <button type="submit" class="btn btn-outline btn-sm">Del</button>
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                                     </form>
                                 </td>
                             </tr>
@@ -2397,13 +2388,13 @@
                                     </div>
                                     <div class="form-group">
                                         <label class="form-label">Birth Weight (Grams)</label>
-                                        <input type="number" name="birth_weight_grams" class="form-control" placeholder="e.g. 3200" value="3150" min="500" max="7000">
+                                        <input type="number" name="birth_weight_grams" class="form-control" placeholder="e.g. 3200" min="300" max="8000">
                                     </div>
                                     <div class="form-group">
                                         <label class="form-label">APGAR Score (1 min / 5 min)</label>
                                         <div style="display: flex; gap: 8px;">
-                                            <input type="number" name="apgar_1min" class="form-control" placeholder="1 min" value="9" min="0" max="10">
-                                            <input type="number" name="apgar_5min" class="form-control" placeholder="5 min" value="10" min="0" max="10">
+                                            <input type="number" name="apgar_1min" class="form-control" placeholder="1 min" min="0" max="10">
+                                            <input type="number" name="apgar_5min" class="form-control" placeholder="5 min" min="0" max="10">
                                         </div>
                                     </div>
                                     <div class="form-group">
@@ -2412,7 +2403,7 @@
                                     </div>
                                     <div class="form-group">
                                         <label class="form-label">Neonatal Notes</label>
-                                        <input type="text" name="discharge_notes" class="form-control" value="Cried vigorously at birth. Normal tone and reflexes.">
+                                        <input type="text" name="discharge_notes" class="form-control" placeholder="e.g. Cried vigorously at birth. Normal tone and reflexes.">
                                     </div>
                                 </div>
                             </div>
@@ -2443,7 +2434,7 @@
             </div>
 
             @foreach($babies as $bby)
-                <div style="padding: 1.5rem; border-bottom: 2px solid var(--border-strong); background: #ffffff;">
+                <div style="padding: 1.5rem; border-bottom: 1px solid var(--border-light); background: #ffffff;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
                         <div>
                             <div style="font-size: 16px; font-weight: 700;">
@@ -2569,25 +2560,23 @@
                                             @endif
                                         </td>
                                         <td>
-                                            <span class="tag {{ $v->status === 'Administered' ? 'tag-black' : 'tag-outline' }}">
-                                                {{ $v->status }}
-                                            </span>
+                                            <x-status :value="$v->currentStatus()" />
                                         </td>
                                         <td class="text-right" style="white-space: nowrap;">
                                             @if($v->status !== 'Administered')
                                                 <button type="button" class="btn btn-black btn-sm" onclick="openModal('administerVacModal_{{ $v->id }}')">Administer</button>
                                             @else
                                                 <button type="button" class="btn btn-outline btn-sm" onclick="openModal('administerVacModal_{{ $v->id }}')">Remarks</button>
-                                                <form action="{{ route('ivf.vaccines.update', $v->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Revert {{ $v->vaccine_name }} back to Scheduled status?');">
+                                                <form action="{{ route('ivf.vaccines.update', $v->id) }}" method="POST" style="display: inline;" data-confirm="Revert {{ $v->vaccine_name }} back to Scheduled status?">
                                                     @csrf
                                                     <input type="hidden" name="status" value="Scheduled">
                                                     <button type="submit" class="btn btn-outline btn-sm">Reset</button>
                                                 </form>
                                             @endif
                                             <button type="button" class="btn btn-outline btn-sm" onclick="openModal('editVacModal_{{ $v->id }}')">Edit</button>
-                                            <form action="{{ route('ivf.vaccines.delete', $v->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Remove vaccine {{ $v->vaccine_name }}?');">
+                                            <form action="{{ route('ivf.vaccines.delete', $v->id) }}" method="POST" style="display: inline;" data-confirm="Remove vaccine {{ $v->vaccine_name }}?">
                                                 @csrf
-                                                <button type="submit" class="btn btn-outline btn-sm">Del</button>
+                                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                                             </form>
                                         </td>
                                     </tr>
@@ -2613,12 +2602,12 @@
                                                         </div>
                                                         <div class="form-group">
                                                             <label class="form-label">Batch / Lot Number *</label>
-                                                            <input type="text" name="batch_number" class="form-control" value="{{ $v->batch_number ?? ('BAT-' . date('Y') . '-' . strtoupper(substr(md5($v->id . time()), 0, 5))) }}" required>
+                                                            <input type="text" name="batch_number" class="form-control" value="{{ $v->batch_number }}" placeholder="From the vial label" required>
                                                         </div>
 
                                                         <div class="form-group">
                                                             <label class="form-label">Vaccine Manufacturer</label>
-                                                            <input type="text" name="manufacturer" list="mfgList_{{ $v->id }}" class="form-control" placeholder="e.g. Serum Institute of India" value="{{ $v->manufacturer ?? 'Serum Institute of India' }}">
+                                                            <input type="text" name="manufacturer" list="mfgList_{{ $v->id }}" class="form-control" placeholder="e.g. Serum Institute of India" value="{{ $v->manufacturer }}">
                                                             <datalist id="mfgList_{{ $v->id }}">
                                                                 <option value="Serum Institute of India">
                                                                 <option value="Bharat Biotech">
@@ -2630,12 +2619,13 @@
                                                         </div>
                                                         <div class="form-group">
                                                             <label class="form-label">Vaccine Expiry Date</label>
-                                                            <input type="date" name="vaccine_expiry_date" class="form-control" value="{{ $v->vaccine_expiry_date ?? date('Y-m-d', strtotime('+2 years')) }}">
+                                                            <input type="date" name="vaccine_expiry_date" class="form-control" value="{{ $v->vaccine_expiry_date }}">
                                                         </div>
 
                                                         <div class="form-group">
                                                             <label class="form-label">Anatomical Injection Site &amp; Route *</label>
                                                             <select name="site_and_route" class="form-control" required>
+                                                                <option value="">Select site and route</option>
                                                                 <option value="Left Anterolateral Thigh (IM)" {{ ($v->site_and_route ?? '') === 'Left Anterolateral Thigh (IM)' ? 'selected' : '' }}>Left Anterolateral Thigh (IM)</option>
                                                                 <option value="Right Anterolateral Thigh (IM)" {{ ($v->site_and_route ?? '') === 'Right Anterolateral Thigh (IM)' ? 'selected' : '' }}>Right Anterolateral Thigh (IM)</option>
                                                                 <option value="Left Deltoid Upper Arm (IM)" {{ ($v->site_and_route ?? '') === 'Left Deltoid Upper Arm (IM)' ? 'selected' : '' }}>Left Deltoid Upper Arm (IM)</option>
@@ -2647,7 +2637,7 @@
                                                         </div>
                                                         <div class="form-group">
                                                             <label class="form-label">Administered By (Staff Name / RN) *</label>
-                                                            <input type="text" name="administered_by" class="form-control" value="{{ $v->administered_by ?? 'Nurse Claire, RN' }}" required>
+                                                            <input type="text" name="administered_by" class="form-control" value="{{ $v->administered_by ?? Auth::user()->name }}" required>
                                                         </div>
 
                                                         <div class="form-group">
@@ -2656,12 +2646,12 @@
                                                         </div>
                                                         <div class="form-group">
                                                             <label class="form-label">Baby Temperature</label>
-                                                            <input type="text" name="temperature_f" class="form-control" placeholder="e.g. 98.4°F (Afebrile)" value="{{ $v->temperature_f ?? '98.4°F' }}">
+                                                            <input type="text" name="temperature_f" class="form-control" placeholder="e.g. 98.4°F (Afebrile)" value="{{ $v->temperature_f }}">
                                                         </div>
 
                                                         <div class="form-group" style="grid-column: 1 / -1;">
                                                             <label class="form-label">Post-Shot Clinical Remarks &amp; Adverse Reaction Surveillance *</label>
-                                                            <textarea name="clinical_remarks" class="form-control" rows="3" placeholder="Document clinical observation, reaction status, and parental advice..." required>{{ $v->clinical_remarks ?? 'Observed for 30 minutes in pediatric clinic. Cried minimally upon injection. No acute adverse reaction, rash, or wheezing observed. Parent advised on fever management and Paracetamol SOS.' }}</textarea>
+                                                            <textarea name="clinical_remarks" class="form-control" rows="3" placeholder="Document clinical observation, reaction status, and parental advice..." required>{{ $v->clinical_remarks }}</textarea>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -2799,8 +2789,8 @@
                                         Select Vaccines to Include in this Milestone:
                                     </span>
                                     <span style="font-size: 11px;">
-                                        <a href="javascript:void(0);" onclick="toggleAllBundleVac(true)" style="color: #000; text-decoration: underline; margin-right: 8px;">Select All</a>
-                                        <a href="javascript:void(0);" onclick="toggleAllBundleVac(false)" style="color: #000; text-decoration: underline;">Clear All</a>
+                                        <a href="javascript:void(0);" onclick="toggleAllBundleVac(true)" style="color: var(--accent); text-decoration: underline; margin-right: 8px;">Select All</a>
+                                        <a href="javascript:void(0);" onclick="toggleAllBundleVac(false)" style="color: var(--accent); text-decoration: underline;">Clear All</a>
                                     </span>
                                 </div>
                                 <div id="bundleCheckboxesContainer" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
@@ -2905,7 +2895,7 @@
                     label.style.fontSize = '12px';
                     label.style.cursor = 'pointer';
                     label.style.padding = '5px 8px';
-                    label.style.border = '1px solid #000000';
+                    label.style.border = '1px solid var(--border-strong)';
                     label.style.background = '#ffffff';
                     label.innerHTML = `<input type="checkbox" name="preset_vaccines[]" value="${vac}" checked> <span>${vac}</span>`;
                     container.appendChild(label);
@@ -3022,13 +3012,13 @@
                                 <td class="mono">{{ $cryo->freeze_date }}</td>
                                 <td class="mono">{{ $cryo->expiry_date }}</td>
                                 <td>
-                                    <span class="tag tag-black">{{ $cryo->status }}</span>
+                                    <x-status :value="$cryo->status" />
                                 </td>
                                 <td class="text-right" style="white-space: nowrap;">
                                     <button type="button" class="btn btn-outline btn-sm" onclick="openModal('editCryoModal_{{ $cryo->id }}')">Edit Location</button>
-                                    <form action="{{ route('ivf.cryo.delete', $cryo->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Remove straw record CRYO-{{ $cryo->id }}?');">
+                                    <form action="{{ route('ivf.cryo.delete', $cryo->id) }}" method="POST" style="display: inline;" data-confirm="Remove straw record CRYO-{{ $cryo->id }}?">
                                         @csrf
-                                        <button type="submit" class="btn btn-outline btn-sm">Del</button>
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                                     </form>
                                 </td>
                             </tr>
@@ -3051,6 +3041,7 @@
                                                         <option value="Cleavage Embryos" {{ $cryo->specimen_type === 'Cleavage Embryos' ? 'selected' : '' }}>Cleavage Embryos</option>
                                                         <option value="MII Oocytes" {{ $cryo->specimen_type === 'MII Oocytes' ? 'selected' : '' }}>MII Oocytes</option>
                                                         <option value="Semen Vials" {{ $cryo->specimen_type === 'Semen Vials' ? 'selected' : '' }}>Semen Vials</option>
+                                                                <option value="Testicular Biopsy (TESA / TESE)" {{ $cryo->specimen_type === 'Testicular Biopsy (TESA / TESE)' ? 'selected' : '' }}>Testicular Biopsy (TESA / TESE)</option>
                                                     </select>
                                                 </div>
                                                 <div class="form-group">
@@ -3087,7 +3078,8 @@
                                                         <option value="Stored" {{ $cryo->status === 'Stored' ? 'selected' : '' }}>Stored</option>
                                                         <option value="Thawed" {{ $cryo->status === 'Thawed' ? 'selected' : '' }}>Thawed</option>
                                                         <option value="Disposed" {{ $cryo->status === 'Disposed' ? 'selected' : '' }}>Disposed</option>
-                                                        <option value="Quarantined" {{ $cryo->status === 'Quarantined' ? 'selected' : '' }}>Quarantined</option>
+                                                        <option value="Transferred" {{ $cryo->status === 'Transferred' ? 'selected' : '' }}>Transferred</option>
+                                                                <option value="Quarantined" {{ $cryo->status === 'Quarantined' ? 'selected' : '' }}>Quarantined</option>
                                                     </select>
                                                 </div>
                                             </div>
@@ -3239,17 +3231,15 @@
                                 <td class="mono font-bold">{{ $u->email }}</td>
                                 <td><span class="tag tag-black">{{ $u->role ?? 'Clinical Staff' }}</span></td>
                                 <td>
-                                    <span class="tag {{ $u->status === 'Active' ? 'tag-black' : 'tag-outline' }}">
-                                        {{ $u->status ?? 'Active' }}
-                                    </span>
+                                    <x-status :value="$u->status" />
                                 </td>
                                 <td class="mono">{{ $u->created_at ? $u->created_at->format('Y-m-d') : '—' }}</td>
                                 <td class="text-right" style="white-space: nowrap;">
                                     <button type="button" class="btn btn-outline btn-sm" onclick="openModal('editUserModal_{{ $u->id }}')">Edit User</button>
                                     @if(Auth::id() !== $u->id)
-                                        <form action="{{ route('ivf.users.delete', $u->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Remove user account {{ $u->name }} ({{ $u->email }})?');">
+                                        <form action="{{ route('ivf.users.delete', $u->id) }}" method="POST" style="display: inline;" data-confirm="Remove user account {{ $u->name }} ({{ $u->email }})?">
                                             @csrf
-                                            <button type="submit" class="btn btn-outline btn-sm">Del</button>
+                                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                                         </form>
                                     @else
                                         <button type="button" class="btn btn-outline btn-sm" disabled style="opacity: 0.4; cursor: not-allowed;" title="Cannot delete active session">Del</button>
@@ -3297,7 +3287,7 @@
                                                 </div>
                                                 <div class="form-group">
                                                     <label class="form-label">Reset Password (leave blank to keep current)</label>
-                                                    <input type="password" name="password" class="form-control" placeholder="New password (optional)" minlength="6">
+                                                    <input type="password" name="password" class="form-control" placeholder="New password (optional)" minlength="8">
                                                 </div>
                                             </div>
                                         </div>
@@ -3331,12 +3321,12 @@
                             <input type="password" name="current_password" class="form-control" required placeholder="Enter existing password">
                         </div>
                         <div class="form-group" style="margin-bottom: 1rem;">
-                            <label class="form-label">New Password * (Min 6 characters)</label>
-                            <input type="password" name="new_password" class="form-control" required placeholder="Enter new secure password" minlength="6">
+                            <label class="form-label">New Password * (Min 8 characters)</label>
+                            <input type="password" name="new_password" class="form-control" required placeholder="Enter new secure password" minlength="8">
                         </div>
                         <div class="form-group" style="margin-bottom: 1.25rem;">
                             <label class="form-label">Confirm New Password *</label>
-                            <input type="password" name="new_password_confirmation" class="form-control" required placeholder="Repeat new password" minlength="6">
+                            <input type="password" name="new_password_confirmation" class="form-control" required placeholder="Repeat new password" minlength="8">
                         </div>
                         <button type="submit" class="btn btn-black">Update My Password &rarr;</button>
                     </form>
@@ -3357,17 +3347,14 @@
                         <div class="form-grid" style="padding: 0;">
                             <div class="form-group" style="grid-column: 1 / -1;">
                                 <label class="form-label">Centre Legal Name</label>
-                                <input type="text" name="clinic_name" class="form-control" value="AURA Reproductive Medicine &amp; Advanced Conception Centre">
                                 <input type="text" name="clinic_name" class="form-control" value="{{ old('clinic_name', $clinicSetting->clinic_name ?? 'AURA Reproductive Medicine & Advanced Conception Centre') }}" required>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">National ART Registry No.</label>
-                                <input type="text" name="art_reg_no" class="form-control" value="ART-IND-2026-0894">
                                 <input type="text" name="art_reg_no" class="form-control" value="{{ old('art_reg_no', $clinicSetting->art_reg_no ?? 'ART-IND-2026-0894') }}" required>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Lead Medical Director</label>
-                                <input type="text" name="director_name" class="form-control" value="Dr. Elena Vance, MD (Reprod. Endo)">
                                 <input type="text" name="director_name" class="form-control" value="{{ old('director_name', $clinicSetting->director_name ?? 'Dr. Elena Vance, MD (Reprod. Endo)') }}" required>
                             </div>
                             <div class="form-group">
@@ -3380,12 +3367,10 @@
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Embryo Incubator Baseline</label>
-                                <input type="text" name="incubator_temp" class="form-control" value="37.0°C (6% CO2, 5% O2)">
                                 <input type="text" name="incubator_temp" class="form-control" value="{{ old('incubator_temp', $clinicSetting->incubator_temp ?? '37.0°C (6% CO2, 5% O2)') }}" required>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">LN2 Tank Alarm Level</label>
-                                <input type="text" name="ln2_alarm" class="form-control" value="Liquid Level < 15 cm">
                                 <input type="text" name="ln2_alarm" class="form-control" value="{{ old('ln2_alarm', $clinicSetting->ln2_alarm ?? 'Liquid Level < 15 cm') }}" required>
                             </div>
                             <div class="form-group" style="grid-column: 1 / -1;">
@@ -3434,11 +3419,11 @@
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Initial Password * (Min 6 chars)</label>
-                                <input type="password" name="password" class="form-control" placeholder="Create strong password" required minlength="6">
+                                <input type="password" name="password" class="form-control" placeholder="Create strong password" required minlength="8">
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Confirm Password *</label>
-                                <input type="password" name="password_confirmation" class="form-control" placeholder="Confirm password" required minlength="6">
+                                <input type="password" name="password_confirmation" class="form-control" placeholder="Confirm password" required minlength="8">
                             </div>
                             <div class="form-group" style="grid-column: 1 / -1;">
                                 <label class="form-label">Account Status</label>

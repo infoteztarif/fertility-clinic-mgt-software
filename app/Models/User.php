@@ -4,20 +4,33 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'role', 'status'])]
-#[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const TABS = [
+        'overview', 'leads', 'couples', 'cycles', 'laboratory', 'transfers', 'failures',
+        'antenatal', 'deliveries', 'pediatrics', 'cryobank', 'settings',
+    ];
+
+    public const ROLES = [
+        'Super Admin / Medical Director',
+        'Senior Reproductive Endocrinologist',
+        'Chief Embryologist',
+        'Consultant Obstetrician',
+        'Consultant Pediatrician',
+        'Senior Clinical Nurse',
+        'Clinic Receptionist / CRM',
+    ];
+
     protected $guarded = [];
+
+    protected $hidden = ['password', 'remember_token'];
 
     /**
      * Get the attributes that should be cast.
@@ -46,22 +59,22 @@ class User extends Authenticatable
 
         $permissions = [
             'Senior Reproductive Endocrinologist' => [
-                'overview', 'leads', 'couples', 'cycles', 'transfers', 'failures', 'cryobank'
+                'overview', 'leads', 'couples', 'cycles', 'transfers', 'failures', 'cryobank',
             ],
             'Chief Embryologist' => [
-                'overview', 'cycles', 'laboratory', 'transfers', 'failures', 'cryobank'
+                'overview', 'cycles', 'laboratory', 'transfers', 'failures', 'cryobank',
             ],
             'Consultant Obstetrician' => [
-                'overview', 'couples', 'antenatal', 'deliveries'
+                'overview', 'couples', 'antenatal', 'deliveries',
             ],
             'Consultant Pediatrician' => [
-                'overview', 'deliveries', 'pediatrics'
+                'overview', 'deliveries', 'pediatrics',
             ],
             'Senior Clinical Nurse' => [
-                'overview', 'cycles', 'antenatal', 'pediatrics'
+                'overview', 'cycles', 'antenatal', 'pediatrics',
             ],
             'Clinic Receptionist / CRM' => [
-                'overview', 'leads', 'couples'
+                'overview', 'leads', 'couples',
             ],
         ];
 

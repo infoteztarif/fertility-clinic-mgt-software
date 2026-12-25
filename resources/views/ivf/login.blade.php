@@ -9,12 +9,12 @@
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-page: #ffffff;
-            --text-primary: #000000;
-            --text-muted: #52525b;
-            --border: #000000;
-            --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            --font-mono: 'JetBrains Mono', monospace;
+            --accent: #0f6b66;
+            --accent-hover: #0b5450;
+            --text-primary: #16232b;
+            --text-muted: #62717b;
+            --border: #d3dbdf;
+            --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         }
 
         * {
@@ -25,7 +25,7 @@
 
         body {
             font-family: var(--font-sans);
-            background: var(--bg-page);
+            background: #eaf1f1;
             color: var(--text-primary);
             min-height: 100vh;
             display: flex;
@@ -36,118 +36,116 @@
 
         .auth-container {
             width: 100%;
-            max-width: 440px;
-            border: 2px solid var(--border);
+            max-width: 420px;
             padding: 2.25rem 2rem;
             background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 12px 40px rgba(22, 35, 43, 0.1);
         }
 
         .auth-brand {
-            margin-bottom: 2rem;
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 1.25rem;
+            margin-bottom: 1.75rem;
         }
 
-        .brand-badge {
-            display: inline-block;
-            background: #000000;
+        .brand-logo {
+            width: 44px;
+            height: 44px;
+            background: var(--accent);
             color: #ffffff;
-            font-family: var(--font-mono);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             font-weight: 700;
-            font-size: 13px;
-            padding: 2px 7px;
-            margin-bottom: 8px;
-            letter-spacing: 0.05em;
+            font-size: 20px;
+            margin-bottom: 1rem;
         }
 
         .brand-title {
-            font-size: 20px;
-            font-weight: 800;
-            letter-spacing: -0.02em;
-            text-transform: uppercase;
+            font-size: 24px;
+            font-weight: 700;
         }
 
         .brand-sub {
-            font-size: 11px;
-            font-family: var(--font-mono);
+            font-size: 13.5px;
             color: var(--text-muted);
-            margin-top: 4px;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
         }
 
         .form-group {
-            margin-bottom: 1.25rem;
+            margin-bottom: 1.1rem;
         }
 
         .form-label {
             display: block;
-            font-size: 11.5px;
-            font-weight: 700;
-            font-family: var(--font-mono);
-            text-transform: uppercase;
+            font-size: 13px;
+            font-weight: 600;
             margin-bottom: 6px;
-            letter-spacing: 0.03em;
         }
 
         .form-control {
             width: 100%;
-            padding: 10px 12px;
-            font-family: var(--font-mono);
-            font-size: 13px;
+            padding: 11px 12px;
+            font-family: var(--font-sans);
+            font-size: 15px;
             border: 1px solid var(--border);
-            background: #ffffff;
-            color: #000000;
-            outline: none;
-            transition: border-color 0.15s ease;
+            border-radius: 8px;
+            color: var(--text-primary);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
 
         .form-control:focus {
-            border: 2px solid #000000;
-            padding: 9px 11px;
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(15, 107, 102, 0.16);
+        }
+
+        input[type="checkbox"] {
+            accent-color: var(--accent);
+            width: 16px;
+            height: 16px;
         }
 
         .btn-submit {
             width: 100%;
-            padding: 11px 16px;
-            background: #000000;
+            padding: 12px 16px;
+            background: var(--accent);
             color: #ffffff;
-            border: 2px solid #000000;
-            font-family: var(--font-mono);
-            font-size: 12.5px;
-            font-weight: 700;
-            text-transform: uppercase;
+            border: none;
+            border-radius: 8px;
+            font-family: var(--font-sans);
+            font-size: 15px;
+            font-weight: 600;
             cursor: pointer;
-            letter-spacing: 0.05em;
-            transition: all 0.15s ease;
-            margin-top: 0.5rem;
+            transition: background 0.15s ease;
         }
 
         .btn-submit:hover {
-            background: #ffffff;
-            color: #000000;
+            background: var(--accent-hover);
+        }
+
+        .btn-submit:focus-visible,
+        .quick-btn:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
         }
 
         .alert-box {
-            border: 1px solid var(--border);
-            padding: 10px 12px;
+            border-radius: 8px;
+            padding: 10px 14px;
             margin-bottom: 1.25rem;
-            font-size: 12px;
-            background: #fafafa;
-            font-family: var(--font-mono);
+            font-size: 13px;
+            background: #eef3f3;
         }
 
         .quick-accounts {
-            margin-top: 2rem;
+            margin-top: 1.75rem;
             padding-top: 1.25rem;
-            border-top: 1px solid var(--border);
+            border-top: 1px solid #e6ebed;
         }
 
         .quick-accounts-title {
-            font-size: 10.5px;
-            font-family: var(--font-mono);
-            font-weight: 700;
-            text-transform: uppercase;
+            font-size: 12.5px;
+            font-weight: 600;
             margin-bottom: 8px;
             color: var(--text-muted);
         }
@@ -156,33 +154,34 @@
             display: block;
             width: 100%;
             text-align: left;
-            padding: 6px 10px;
+            padding: 8px 12px;
             margin-bottom: 6px;
             background: #ffffff;
-            border: 1px solid #d4d4d8;
-            font-family: var(--font-mono);
-            font-size: 11px;
-            color: #000000;
+            border: 1px solid #e6ebed;
+            border-radius: 8px;
+            font-family: var(--font-sans);
+            font-size: 12px;
+            color: var(--text-muted);
             cursor: pointer;
-            transition: all 0.15s ease;
+            transition: background 0.15s ease;
         }
 
         .quick-btn:hover {
-            border-color: #000000;
-            background: #f4f4f5;
+            background: #f1f5f5;
         }
 
         .quick-btn strong {
-            display: inline-block;
-            min-width: 130px;
+            display: block;
+            font-size: 13px;
+            color: var(--text-primary);
         }
     </style>
 </head>
 <body>
     <div class="auth-container">
         <div class="auth-brand">
-            <span class="brand-badge">AURA CLINICAL OS</span>
-            <div class="brand-title">AURA IVF SYSTEM</div>
+            <div class="brand-logo">A</div>
+            <div class="brand-title">AURA IVF</div>
             <div class="brand-sub">Reproductive Medicine &amp; Assisted Conception</div>
         </div>
 
@@ -194,7 +193,7 @@
 
         @if($errors->any())
             <div class="alert-box">
-                <strong>AUTHENTICATION FAILED:</strong>
+                <strong>Could not sign in</strong>
                 <ul style="margin-left: 1rem; margin-top: 4px;">
                     @foreach($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -207,24 +206,25 @@
             @csrf
             <div class="form-group">
                 <label class="form-label" for="email">Staff Email / Username</label>
-                <input type="email" id="email" name="email" class="form-control" value="{{ old('email', 'admin@aura-ivf.com') }}" required autofocus autocomplete="username">
+                <input type="email" id="email" name="email" class="form-control" value="{{ old('email') }}" required autofocus autocomplete="username">
             </div>
 
             <div class="form-group">
                 <label class="form-label" for="password">Password</label>
-                <input type="password" id="password" name="password" class="form-control" value="admin123" required autocomplete="current-password">
+                <input type="password" id="password" name="password" class="form-control" required autocomplete="current-password">
             </div>
 
             <div class="form-group" style="display: flex; align-items: center; gap: 8px;">
-                <input type="checkbox" id="remember" name="remember" value="1" checked style="accent-color: #000000; cursor: pointer;">
+                <input type="checkbox" id="remember" name="remember" value="1">
                 <label for="remember" style="font-size: 12px; cursor: pointer; user-select: none;">Keep me signed in on this workstation</label>
             </div>
 
             <button type="submit" class="btn-submit">Sign In to AURA IVF &rarr;</button>
         </form>
 
+        @env('local')
         <div class="quick-accounts">
-            <div class="quick-accounts-title">Quick Demo Login Shortcuts:</div>
+            <div class="quick-accounts-title">Demo accounts (local only)</div>
             <button type="button" class="quick-btn" onclick="fillLogin('admin@aura-ivf.com', 'admin123')">
                 <strong>Dr. Elena Vance, MD</strong> Super Admin / Medical Director
             </button>
@@ -238,6 +238,7 @@
                 <strong>Claire Dupont, RN</strong> Senior Clinical Nurse
             </button>
         </div>
+        @endenv
     </div>
 
     <script>
