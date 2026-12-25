@@ -17,6 +17,18 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const ADMIN_ROLE = 'Super Admin / Medical Director';
+
+    public const ROLES = [
+        self::ADMIN_ROLE,
+        'Senior Reproductive Endocrinologist',
+        'Chief Embryologist',
+        'Consultant Obstetrician',
+        'Consultant Pediatrician',
+        'Senior Clinical Nurse',
+        'Clinic Receptionist / CRM',
+    ];
+
     protected $guarded = [];
 
     /**
@@ -32,6 +44,11 @@ class User extends Authenticatable
         ];
     }
 
+    public function isActive(): bool
+    {
+        return $this->status === 'Active';
+    }
+
     /**
      * Check if user role is authorized to view a specific clinical tab.
      */
@@ -40,28 +57,28 @@ class User extends Authenticatable
         $role = trim($this->role ?? '');
 
         // Super Admin / Medical Director has access to all modules
-        if ($role === 'Super Admin / Medical Director' || str_contains(strtolower($role), 'admin') || str_contains(strtolower($role), 'director')) {
+        if ($role === self::ADMIN_ROLE || str_contains(strtolower($role), 'admin') || str_contains(strtolower($role), 'director')) {
             return true;
         }
 
         $permissions = [
             'Senior Reproductive Endocrinologist' => [
-                'overview', 'leads', 'couples', 'cycles', 'transfers', 'failures', 'cryobank'
+                'overview', 'leads', 'couples', 'cycles', 'transfers', 'failures', 'cryobank',
             ],
             'Chief Embryologist' => [
-                'overview', 'cycles', 'laboratory', 'transfers', 'failures', 'cryobank'
+                'overview', 'cycles', 'laboratory', 'transfers', 'failures', 'cryobank',
             ],
             'Consultant Obstetrician' => [
-                'overview', 'couples', 'antenatal', 'deliveries'
+                'overview', 'couples', 'antenatal', 'deliveries',
             ],
             'Consultant Pediatrician' => [
-                'overview', 'deliveries', 'pediatrics'
+                'overview', 'deliveries', 'pediatrics',
             ],
             'Senior Clinical Nurse' => [
-                'overview', 'cycles', 'antenatal', 'pediatrics'
+                'overview', 'cycles', 'antenatal', 'pediatrics',
             ],
             'Clinic Receptionist / CRM' => [
-                'overview', 'leads', 'couples'
+                'overview', 'leads', 'couples',
             ],
         ];
 

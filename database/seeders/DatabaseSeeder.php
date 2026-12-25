@@ -2,27 +2,30 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
-use App\Models\Lead;
-use App\Models\Patient;
+use App\Models\AntenatalRecord;
+use App\Models\BabyRecord;
 use App\Models\Couple;
+use App\Models\CryobankStorage;
+use App\Models\CycleOutcome;
+use App\Models\DeliveryRecord;
+use App\Models\EmbryoTransfer;
+use App\Models\FollicularScan;
 use App\Models\InfertilityWorkup;
 use App\Models\IvfCycle;
-use App\Models\FollicularScan;
+use App\Models\Lead;
 use App\Models\OpuAndLabRecord;
-use App\Models\EmbryoTransfer;
-use App\Models\CycleOutcome;
-use App\Models\AntenatalRecord;
-use App\Models\DeliveryRecord;
-use App\Models\BabyRecord;
+use App\Models\Patient;
+use App\Models\User;
 use App\Models\VaccinationSchedule;
-use App\Models\CryobankStorage;
 use Carbon\Carbon;
+use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->seedDemoAccounts();
+
         // =========================================================================
         // 1. LEADS / INQUIRIES
         // =========================================================================
@@ -290,7 +293,7 @@ class DatabaseSeeder extends Seeder
 
         // Vaccination Schedule (From Birth to 15 Months)
         $birthDate = Carbon::now()->subDays(14);
-        
+
         // At Birth (Administered)
         VaccinationSchedule::create([
             'baby_record_id' => $baby1->id,
@@ -406,7 +409,6 @@ class DatabaseSeeder extends Seeder
             'batch_number' => null,
             'administered_by' => null,
         ]);
-
 
         // =========================================================================
         // JOURNEY 2: FAILED ATTEMPT -> ROOT CAUSE ANALYSIS -> RE-ATTEMPT (CYCLE 2)
@@ -666,5 +668,26 @@ class DatabaseSeeder extends Seeder
             'gonadotropin_dose_given' => 'rFSH 175 IU + Cetrotide 0.25mg (Day 1)',
             'notes' => 'Good symmetrical recruitment. Started antagonist Cetrotide today.',
         ]);
+    }
+
+    /**
+     * Demo logins use a public password, so they are never created in production.
+     */
+    private function seedDemoAccounts(): void
+    {
+        if (app()->isProduction()) {
+            return;
+        }
+
+        $accounts = [
+            ['Dr. Elena Vance, MD', 'admin@aura-ivf.com', User::ADMIN_ROLE],
+            ['Dr. Sarah Chen, PhD', 'embryo@aura-ivf.com', 'Chief Embryologist'],
+            ['Dr. Rachel Morgan', 'obgyn@aura-ivf.com', 'Consultant Obstetrician'],
+            ['Claire Dupont, RN', 'nurse@aura-ivf.com', 'Senior Clinical Nurse'],
+        ];
+
+        foreach ($accounts as [$name, $email, $role]) {
+            User::firstOrCreate(['email' => $email], ['name' => $name, 'password' => 'admin123', 'role' => $role, 'status' => 'Active']);
+        }
     }
 }

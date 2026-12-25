@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class IvfCycle extends Model
 {
     use HasFactory;
+
     protected $guarded = [];
 
     public function couple()
@@ -40,9 +41,13 @@ class IvfCycle extends Model
         return $this->hasMany(EmbryoTransfer::class, 'cycle_id');
     }
 
+    public function antenatalRecords()
+    {
+        return $this->hasMany(AntenatalRecord::class, 'cycle_id');
+    }
+
     public function outcome()
     {
         return $this->hasOne(CycleOutcome::class, 'cycle_id');
     }
 }
-
