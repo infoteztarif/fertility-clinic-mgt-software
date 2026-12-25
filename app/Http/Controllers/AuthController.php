@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Models\User;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
+    private const MAX_LOGIN_ATTEMPTS = 5;
+
     public function showLogin()
     {
         if (Auth::check()) {
@@ -20,16 +23,28 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
+            'email' => 'required|string|email',
+            'password' => 'required|string',
         ]);
 
         $remember = $request->boolean('remember');
 
-        if (Auth::attempt($credentials, $remember)) {
-            $request->session()->regenerate();
-            return redirect()->intended(route('ivf.home'))->with('success', 'Authenticated successfully as ' . Auth::user()->name);
+        $throttleKey = Str::transliterate(Str::lower($credentials['email']).'|'.$request->ip());
+
+        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_LOGIN_ATTEMPTS)) {
+            return back()->withErrors([
+                'email' => 'Too many login attempts. Try again in '.RateLimiter::availableIn($throttleKey).' seconds.',
+            ])->onlyInput('email');
         }
+
+        if (Auth::attempt([...$credentials, 'status' => 'Active'], $remember)) {
+            RateLimiter::clear($throttleKey);
+            $request->session()->regenerate();
+
+            return redirect()->intended(route('ivf.home'))->with('success', 'Authenticated successfully as '.Auth::user()->name);
+        }
+
+        RateLimiter::hit($throttleKey);
 
         return back()->withErrors([
             'email' => 'The provided credentials do not match our records.',
@@ -45,4 +60,3 @@ class AuthController extends Controller
         return redirect()->route('login')->with('success', 'You have been logged out securely.');
     }
 }
-

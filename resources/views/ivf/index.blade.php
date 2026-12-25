@@ -56,33 +56,28 @@
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; background: transparent;">
                     <div class="metric-card">
                         <div class="metric-label">Clinical Pregnancy Rate (CPR)</div>
-                        <div class="metric-value">66.7%</div>
-                        <div class="metric-sub">Confirmed gestational sac</div>
+                        <div class="metric-value">{{ $benchmarks['pregnancy'] === null ? '—' : number_format($benchmarks['pregnancy'], 1) . '%' }}</div>
+                        <div class="metric-sub">Per transfer cycle with a known result</div>
                     </div>
                     <div class="metric-card">
                         <div class="metric-label">2PN Fertilization Rate</div>
-                        <div class="metric-value">84.2%</div>
-                        <div class="metric-sub">Target benchmark: > 75%</div>
+                        <div class="metric-value">{{ $benchmarks['fertilization'] === null ? '—' : number_format($benchmarks['fertilization'], 1) . '%' }}</div>
+                        <div class="metric-sub">2PN per mature oocyte. Target: > 75%</div>
                     </div>
                     <div class="metric-card">
                         <div class="metric-label">Day 5 Blastulation Rate</div>
-                        <div class="metric-value">61.5%</div>
-                        <div class="metric-sub">Gardner Grade 1 & 2 blasts</div>
+                        <div class="metric-value">{{ $benchmarks['blastulation'] === null ? '—' : number_format($benchmarks['blastulation'], 1) . '%' }}</div>
+                        <div class="metric-sub">Blastocysts per 2PN embryo</div>
                     </div>
                     <div class="metric-card">
                         <div class="metric-label">Single Embryo Transfer (SET)</div>
-                        <div class="metric-value">100.0%</div>
-                        <div class="metric-sub">Zero multiple order risk</div>
-                    </div>
-                    <div class="metric-card">
-                        <div class="metric-label">Embryo Cryo Survival</div>
-                        <div class="metric-value">100.0%</div>
-                        <div class="metric-sub">Post-thaw recovery rate</div>
+                        <div class="metric-value">{{ $benchmarks['single_transfer'] === null ? '—' : number_format($benchmarks['single_transfer'], 1) . '%' }}</div>
+                        <div class="metric-sub">Share of all transfers</div>
                     </div>
                     <div class="metric-card">
                         <div class="metric-label">Live Birth Take-Home Rate</div>
-                        <div class="metric-value">100.0%</div>
-                        <div class="metric-sub">Term healthy deliveries</div>
+                        <div class="metric-value">{{ $benchmarks['live_birth'] === null ? '—' : number_format($benchmarks['live_birth'], 1) . '%' }}</div>
+                        <div class="metric-sub">Per transfer cycle with a known result</div>
                     </div>
                 </div>
             </div>
@@ -142,10 +137,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @php
-                                $recentVaccines = \App\Models\VaccinationSchedule::with('baby.deliveryRecord.antenatalRecord.couple.wife')->take(4)->get();
-                            @endphp
-                            @foreach($recentVaccines as $vac)
+                            @foreach($upcomingVaccines as $vac)
                                 <tr>
                                     <td>
                                         <strong>{{ $vac->baby->baby_name }}</strong>
@@ -155,7 +147,7 @@
                                     <td class="mono">{{ $vac->milestone_stage }}</td>
                                     <td>
                                         <span class="tag {{ $vac->status === 'Administered' ? 'tag-black' : 'tag-outline' }}">
-                                            {{ $vac->status }}
+                                            {{ $vac->display_status }}
                                         </span>
                                     </td>
                                 </tr>
@@ -447,7 +439,9 @@
                                     </button>
                                 </td>
                                 <td class="text-right">
-                                    <button type="button" class="btn btn-black btn-sm" onclick="openModal('startCycleModal_{{ $cpl->id }}')">+ Start Cycle</button>
+                                    @if(Auth::user()->canAccessTab('cycles'))
+                                        <button type="button" class="btn btn-black btn-sm" onclick="openModal('startCycleModal_{{ $cpl->id }}')">+ Start Cycle</button>
+                                    @endif
                                     <button type="button" class="btn btn-outline btn-sm" onclick="openModal('editCoupleModal_{{ $cpl->id }}')">Edit Profile & Lab</button>
                                     <form action="{{ route('ivf.couples.delete', $cpl->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Remove couple {{ $cpl->couple_code }}?');">
                                         @csrf
@@ -658,6 +652,7 @@
                                                     <label class="form-label">Legal Consent Status</label>
                                                     <select name="consent_status" class="form-control">
                                                         <option value="Verified" {{ $cpl->consent_status === 'Verified' ? 'selected' : '' }}>Verified (Signed)</option>
+                                                        <option value="Signed" {{ $cpl->consent_status === 'Signed' ? 'selected' : '' }}>Signed (Not Verified)</option>
                                                         <option value="Pending" {{ $cpl->consent_status === 'Pending' ? 'selected' : '' }}>Pending</option>
                                                     </select>
                                                 </div>
@@ -1597,7 +1592,7 @@
                                 </td>
                                 <td>
                                     @if($outcome && $outcome->result_status === 'Positive')
-                                        <span class="tag tag-black">POSITIVE ({{ $outcome->gestational_sacs }} SAC, HEARTBEAT +)</span>
+                                        <span class="tag tag-black">POSITIVE ({{ $outcome->gestational_sacs }} SAC{{ $outcome->fetal_heartbeat ? ', HEARTBEAT +' : '' }})</span>
                                     @else
                                         <span class="tag tag-outline">{{ $outcome->result_status ?? 'Pending' }}</span>
                                     @endif
@@ -1677,6 +1672,7 @@
                                                     <div class="form-group">
                                                         <label class="form-label">Clinical Pregnancy Status *</label>
                                                         <select name="result_status" class="form-control">
+                                                            <option value="">Pending (Awaiting Blood Draw)</option>
                                                             <option value="Positive" {{ $outcome->result_status === 'Positive' ? 'selected' : '' }}>Positive (Intrauterine Sac)</option>
                                                             <option value="Negative" {{ $outcome->result_status === 'Negative' ? 'selected' : '' }}>Negative (< 5 mIU/mL)</option>
                                                             <option value="Biochemical Pregnancy" {{ $outcome->result_status === 'Biochemical Pregnancy' ? 'selected' : '' }}>Biochemical Pregnancy</option>
@@ -1685,7 +1681,14 @@
                                                     </div>
                                                     <div class="form-group">
                                                         <label class="form-label">Gestational Sacs Count</label>
-                                                        <input type="number" name="gestational_sacs" class="form-control" value="{{ $outcome->gestational_sacs }}">
+                                                        <input type="number" name="gestational_sacs" class="form-control" value="{{ $outcome->gestational_sacs }}" min="0" max="10" required>
+                                                    </div>
+                                                    <div class="form-group">
+                                                        <label class="form-label">Fetal Heartbeat</label>
+                                                        <select name="fetal_heartbeat" class="form-control">
+                                                            <option value="0" {{ $outcome->fetal_heartbeat ? '' : 'selected' }}>Not detected / Not checked</option>
+                                                            <option value="1" {{ $outcome->fetal_heartbeat ? 'selected' : '' }}>Detected</option>
+                                                        </select>
                                                     </div>
                                                 </div>
                                             </div>
@@ -1820,11 +1823,14 @@
             </div>
 
             @foreach($failures as $fail)
+                @php
+                    $reattempt = $fail->cycle->reattempts->sortBy('cycle_number')->first();
+                @endphp
                 <div style="border-bottom: 2px solid var(--border-strong); padding: 1.5rem; background: #ffffff;">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
                         <div>
                             <div style="font-size: 15px; font-weight: 700;">
-                                Couple: {{ $fail->cycle->couple->wife->first_name }} & {{ $fail->cycle->couple->husband->first_name }} Patel ({{ $fail->cycle->couple->couple_code }})
+                                Couple: {{ $fail->cycle->couple->wife->full_name }} & {{ $fail->cycle->couple->husband->full_name ?? 'No Partner' }} ({{ $fail->cycle->couple->couple_code }})
                             </div>
                             <div class="mono text-muted" style="font-size: 11.5px; margin-top: 2px;">
                                 Failed Attempt: Cycle #{{ $fail->cycle->cycle_number }} (CYC-{{ $fail->cycle->id }}) | Protocol: {{ $fail->cycle->protocol_name }}
@@ -1848,10 +1854,10 @@
                             </div>
                             <div style="padding: 1rem; font-size: 12.5px;">
                                 <div class="mb-2"><strong>Protocol:</strong> {{ $fail->cycle->protocol_name }}</div>
-                                <div class="mb-2"><strong>Oocytes Retrieved:</strong> 4 oocytes (Only 2 MII mature)</div>
-                                <div class="mb-2"><strong>Semen Technique:</strong> Standard Swim-up (Untreated high DFI: 38%)</div>
-                                <div class="mb-2"><strong>Embryo Yield:</strong> Day 3 arrest. 0 Blastocysts formed.</div>
-                                <div class="mb-2"><strong>Beta-hCG:</strong> 1.2 mIU/mL (Negative)</div>
+                                <div class="mb-2"><strong>Oocytes Retrieved:</strong> {{ $fail->cycle->labRecord ? $fail->cycle->labRecord->oocytes_retrieved . ' (' . $fail->cycle->labRecord->mii_mature_count . ' MII mature)' : 'Not recorded' }}</div>
+                                <div class="mb-2"><strong>Semen / Insemination:</strong> {{ $fail->cycle->labRecord ? $fail->cycle->labRecord->semen_prep_method . ' / ' . $fail->cycle->labRecord->insemination_method : 'Not recorded' }}</div>
+                                <div class="mb-2"><strong>Embryo Yield:</strong> {{ $fail->cycle->labRecord ? $fail->cycle->labRecord->fertilized_2pn_count . ' fertilized (2PN), ' . $fail->cycle->labRecord->day5_blast_count . ' blastocysts' : 'Not recorded' }}</div>
+                                <div class="mb-2"><strong>Beta-hCG (Day 14):</strong> {{ $fail->betahcg_day14 !== null ? $fail->betahcg_day14 . ' mIU/mL' : 'Not recorded' }}</div>
                                 <div style="margin-top: 1rem; padding: 0.75rem; background: #fafafa; border: 1px solid var(--border-light); font-size: 11.5px;">
                                     <strong>Root Cause Debriefing:</strong><br>
                                     {{ $fail->root_cause_analysis }}
@@ -1861,13 +1867,18 @@
 
                         <div class="panel" style="margin: 0; border: 1px solid var(--border-strong);">
                             <div style="padding: 0.75rem 1rem; background: #000000; color: #ffffff; font-weight: 700; font-family: var(--font-mono); font-size: 11px; border-bottom: 1px solid var(--border-strong);">
-                                RE-ATTEMPT STRATEGY & ADAPTED PROTOCOL (CYCLE #2)
+                                RE-ATTEMPT STRATEGY & ADAPTED PROTOCOL{{ $reattempt ? ' (CYCLE #' . $reattempt->cycle_number . ')' : '' }}
                             </div>
                             <div style="padding: 1rem; font-size: 12.5px;">
-                                <div class="mb-2"><strong>Target Protocol:</strong> Microdose Agonist Flare + Growth Hormone Priming</div>
-                                <div class="mb-2"><strong>Advanced Andrology:</strong> Zymot Microfluidic sorting to filter out fragmented sperm</div>
-                                <div class="mb-2"><strong>Lab Intervention:</strong> Calcium Ionophore A23187 oocyte activation</div>
-                                <div class="mb-2"><strong>Outcome Achieved:</strong> 8 oocytes, 7 MII, 3 Grade-1 Blastocysts (4AA/4AB/3BB) frozen!</div>
+                                @if($reattempt)
+                                <div class="mb-2"><strong>Protocol:</strong> {{ $reattempt->protocol_name }}</div>
+                                <div class="mb-2"><strong>Oocytes Retrieved:</strong> {{ $reattempt->labRecord ? $reattempt->labRecord->oocytes_retrieved . ' (' . $reattempt->labRecord->mii_mature_count . ' MII mature)' : 'Not recorded' }}</div>
+                                <div class="mb-2"><strong>Semen / Insemination:</strong> {{ $reattempt->labRecord ? $reattempt->labRecord->semen_prep_method . ' / ' . $reattempt->labRecord->insemination_method : 'Not recorded' }}</div>
+                                <div class="mb-2"><strong>Embryo Yield:</strong> {{ $reattempt->labRecord ? $reattempt->labRecord->fertilized_2pn_count . ' fertilized (2PN), ' . $reattempt->labRecord->day5_blast_count . ' blastocysts' : 'Not recorded' }}</div>
+                                <div class="mb-2"><strong>Result:</strong> {{ $reattempt->outcome->result_status ?? 'Pending' }}</div>
+                                @else
+                                <div class="mb-2 text-muted">No re-attempt cycle has been started yet.</div>
+                                @endif
                                 <div style="margin-top: 1rem; padding: 0.75rem; background: #f4f4f5; border: 1px solid var(--border-strong); font-size: 11.5px;">
                                     <strong>Protocol Optimization Notes:</strong><br>
                                     {{ $fail->reattempt_strategy }}
@@ -2385,25 +2396,27 @@
                                 </div>
                                 <div class="form-grid" style="padding: 0;">
                                     <div class="form-group">
-                                        <label class="form-label">Baby Name / Label</label>
+                                        <label class="form-label">Baby Name / Label (gender, weight and APGAR are then required)</label>
                                         <input type="text" name="baby_name" class="form-control" placeholder="e.g. Baby of Sophia / Aria">
                                     </div>
                                     <div class="form-group">
                                         <label class="form-label">Gender</label>
                                         <select name="baby_gender" class="form-control">
+                                            <option value="">Select</option>
                                             <option value="Female">Female</option>
                                             <option value="Male">Male</option>
+                                            <option value="Undetermined">Undetermined</option>
                                         </select>
                                     </div>
                                     <div class="form-group">
                                         <label class="form-label">Birth Weight (Grams)</label>
-                                        <input type="number" name="birth_weight_grams" class="form-control" placeholder="e.g. 3200" value="3150" min="500" max="7000">
+                                        <input type="number" name="birth_weight_grams" class="form-control" placeholder="e.g. 3200" min="300" max="8000">
                                     </div>
                                     <div class="form-group">
                                         <label class="form-label">APGAR Score (1 min / 5 min)</label>
                                         <div style="display: flex; gap: 8px;">
-                                            <input type="number" name="apgar_1min" class="form-control" placeholder="1 min" value="9" min="0" max="10">
-                                            <input type="number" name="apgar_5min" class="form-control" placeholder="5 min" value="10" min="0" max="10">
+                                            <input type="number" name="apgar_1min" class="form-control" placeholder="1 min" min="0" max="10">
+                                            <input type="number" name="apgar_5min" class="form-control" placeholder="5 min" min="0" max="10">
                                         </div>
                                     </div>
                                     <div class="form-group">
@@ -2412,7 +2425,7 @@
                                     </div>
                                     <div class="form-group">
                                         <label class="form-label">Neonatal Notes</label>
-                                        <input type="text" name="discharge_notes" class="form-control" value="Cried vigorously at birth. Normal tone and reflexes.">
+                                        <input type="text" name="discharge_notes" class="form-control" placeholder="e.g. Cried at birth, normal tone and reflexes">
                                     </div>
                                 </div>
                             </div>
@@ -2479,6 +2492,7 @@
                                             <select name="gender" class="form-control">
                                                 <option value="Female" {{ $bby->gender === 'Female' ? 'selected' : '' }}>Female</option>
                                                 <option value="Male" {{ $bby->gender === 'Male' ? 'selected' : '' }}>Male</option>
+                                                <option value="Undetermined" {{ $bby->gender === 'Undetermined' ? 'selected' : '' }}>Undetermined</option>
                                             </select>
                                         </div>
                                         <div class="form-group">
@@ -2570,7 +2584,7 @@
                                         </td>
                                         <td>
                                             <span class="tag {{ $v->status === 'Administered' ? 'tag-black' : 'tag-outline' }}">
-                                                {{ $v->status }}
+                                                {{ $v->display_status }}
                                             </span>
                                         </td>
                                         <td class="text-right" style="white-space: nowrap;">
@@ -2613,12 +2627,12 @@
                                                         </div>
                                                         <div class="form-group">
                                                             <label class="form-label">Batch / Lot Number *</label>
-                                                            <input type="text" name="batch_number" class="form-control" value="{{ $v->batch_number ?? ('BAT-' . date('Y') . '-' . strtoupper(substr(md5($v->id . time()), 0, 5))) }}" required>
+                                                            <input type="text" name="batch_number" class="form-control" value="{{ $v->batch_number }}" placeholder="From the vial label" required>
                                                         </div>
 
                                                         <div class="form-group">
                                                             <label class="form-label">Vaccine Manufacturer</label>
-                                                            <input type="text" name="manufacturer" list="mfgList_{{ $v->id }}" class="form-control" placeholder="e.g. Serum Institute of India" value="{{ $v->manufacturer ?? 'Serum Institute of India' }}">
+                                                            <input type="text" name="manufacturer" list="mfgList_{{ $v->id }}" class="form-control" placeholder="e.g. Serum Institute of India" value="{{ $v->manufacturer }}">
                                                             <datalist id="mfgList_{{ $v->id }}">
                                                                 <option value="Serum Institute of India">
                                                                 <option value="Bharat Biotech">
@@ -2630,12 +2644,13 @@
                                                         </div>
                                                         <div class="form-group">
                                                             <label class="form-label">Vaccine Expiry Date</label>
-                                                            <input type="date" name="vaccine_expiry_date" class="form-control" value="{{ $v->vaccine_expiry_date ?? date('Y-m-d', strtotime('+2 years')) }}">
+                                                            <input type="date" name="vaccine_expiry_date" class="form-control" value="{{ $v->vaccine_expiry_date }}">
                                                         </div>
 
                                                         <div class="form-group">
                                                             <label class="form-label">Anatomical Injection Site &amp; Route *</label>
                                                             <select name="site_and_route" class="form-control" required>
+                                                                <option value="">Select</option>
                                                                 <option value="Left Anterolateral Thigh (IM)" {{ ($v->site_and_route ?? '') === 'Left Anterolateral Thigh (IM)' ? 'selected' : '' }}>Left Anterolateral Thigh (IM)</option>
                                                                 <option value="Right Anterolateral Thigh (IM)" {{ ($v->site_and_route ?? '') === 'Right Anterolateral Thigh (IM)' ? 'selected' : '' }}>Right Anterolateral Thigh (IM)</option>
                                                                 <option value="Left Deltoid Upper Arm (IM)" {{ ($v->site_and_route ?? '') === 'Left Deltoid Upper Arm (IM)' ? 'selected' : '' }}>Left Deltoid Upper Arm (IM)</option>
@@ -2647,7 +2662,7 @@
                                                         </div>
                                                         <div class="form-group">
                                                             <label class="form-label">Administered By (Staff Name / RN) *</label>
-                                                            <input type="text" name="administered_by" class="form-control" value="{{ $v->administered_by ?? 'Nurse Claire, RN' }}" required>
+                                                            <input type="text" name="administered_by" class="form-control" value="{{ $v->administered_by ?? Auth::user()->name }}" required>
                                                         </div>
 
                                                         <div class="form-group">
@@ -2656,12 +2671,12 @@
                                                         </div>
                                                         <div class="form-group">
                                                             <label class="form-label">Baby Temperature</label>
-                                                            <input type="text" name="temperature_f" class="form-control" placeholder="e.g. 98.4°F (Afebrile)" value="{{ $v->temperature_f ?? '98.4°F' }}">
+                                                            <input type="text" name="temperature_f" class="form-control" placeholder="e.g. 98.4°F (Afebrile)" value="{{ $v->temperature_f }}">
                                                         </div>
 
                                                         <div class="form-group" style="grid-column: 1 / -1;">
                                                             <label class="form-label">Post-Shot Clinical Remarks &amp; Adverse Reaction Surveillance *</label>
-                                                            <textarea name="clinical_remarks" class="form-control" rows="3" placeholder="Document clinical observation, reaction status, and parental advice..." required>{{ $v->clinical_remarks ?? 'Observed for 30 minutes in pediatric clinic. Cried minimally upon injection. No acute adverse reaction, rash, or wheezing observed. Parent advised on fever management and Paracetamol SOS.' }}</textarea>
+                                                            <textarea name="clinical_remarks" class="form-control" rows="3" placeholder="Document clinical observation, reaction status, and parental advice..." required>{{ $v->clinical_remarks }}</textarea>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -2707,9 +2722,8 @@
                                                         <div class="form-group">
                                                             <label class="form-label">Status</label>
                                                             <select name="status" class="form-control">
-                                                                <option value="Scheduled" {{ $v->status === 'Scheduled' ? 'selected' : '' }}>Scheduled</option>
+                                                                <option value="Scheduled" {{ $v->status !== 'Administered' ? 'selected' : '' }}>Scheduled</option>
                                                                 <option value="Administered" {{ $v->status === 'Administered' ? 'selected' : '' }}>Administered</option>
-                                                                <option value="Overdue" {{ $v->status === 'Overdue' ? 'selected' : '' }}>Overdue</option>
                                                             </select>
                                                         </div>
                                                         <div class="form-group">
@@ -3051,6 +3065,7 @@
                                                         <option value="Cleavage Embryos" {{ $cryo->specimen_type === 'Cleavage Embryos' ? 'selected' : '' }}>Cleavage Embryos</option>
                                                         <option value="MII Oocytes" {{ $cryo->specimen_type === 'MII Oocytes' ? 'selected' : '' }}>MII Oocytes</option>
                                                         <option value="Semen Vials" {{ $cryo->specimen_type === 'Semen Vials' ? 'selected' : '' }}>Semen Vials</option>
+                                                        <option value="Testicular Biopsy (TESA / TESE)" {{ $cryo->specimen_type === 'Testicular Biopsy (TESA / TESE)' ? 'selected' : '' }}>Testicular Biopsy (TESA / TESE)</option>
                                                     </select>
                                                 </div>
                                                 <div class="form-group">
@@ -3087,6 +3102,7 @@
                                                         <option value="Stored" {{ $cryo->status === 'Stored' ? 'selected' : '' }}>Stored</option>
                                                         <option value="Thawed" {{ $cryo->status === 'Thawed' ? 'selected' : '' }}>Thawed</option>
                                                         <option value="Disposed" {{ $cryo->status === 'Disposed' ? 'selected' : '' }}>Disposed</option>
+                                                        <option value="Transferred" {{ $cryo->status === 'Transferred' ? 'selected' : '' }}>Transferred</option>
                                                         <option value="Quarantined" {{ $cryo->status === 'Quarantined' ? 'selected' : '' }}>Quarantined</option>
                                                     </select>
                                                 </div>
@@ -3357,17 +3373,14 @@
                         <div class="form-grid" style="padding: 0;">
                             <div class="form-group" style="grid-column: 1 / -1;">
                                 <label class="form-label">Centre Legal Name</label>
-                                <input type="text" name="clinic_name" class="form-control" value="AURA Reproductive Medicine &amp; Advanced Conception Centre">
                                 <input type="text" name="clinic_name" class="form-control" value="{{ old('clinic_name', $clinicSetting->clinic_name ?? 'AURA Reproductive Medicine & Advanced Conception Centre') }}" required>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">National ART Registry No.</label>
-                                <input type="text" name="art_reg_no" class="form-control" value="ART-IND-2026-0894">
                                 <input type="text" name="art_reg_no" class="form-control" value="{{ old('art_reg_no', $clinicSetting->art_reg_no ?? 'ART-IND-2026-0894') }}" required>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Lead Medical Director</label>
-                                <input type="text" name="director_name" class="form-control" value="Dr. Elena Vance, MD (Reprod. Endo)">
                                 <input type="text" name="director_name" class="form-control" value="{{ old('director_name', $clinicSetting->director_name ?? 'Dr. Elena Vance, MD (Reprod. Endo)') }}" required>
                             </div>
                             <div class="form-group">
@@ -3380,12 +3393,10 @@
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Embryo Incubator Baseline</label>
-                                <input type="text" name="incubator_temp" class="form-control" value="37.0°C (6% CO2, 5% O2)">
                                 <input type="text" name="incubator_temp" class="form-control" value="{{ old('incubator_temp', $clinicSetting->incubator_temp ?? '37.0°C (6% CO2, 5% O2)') }}" required>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">LN2 Tank Alarm Level</label>
-                                <input type="text" name="ln2_alarm" class="form-control" value="Liquid Level < 15 cm">
                                 <input type="text" name="ln2_alarm" class="form-control" value="{{ old('ln2_alarm', $clinicSetting->ln2_alarm ?? 'Liquid Level < 15 cm') }}" required>
                             </div>
                             <div class="form-group" style="grid-column: 1 / -1;">

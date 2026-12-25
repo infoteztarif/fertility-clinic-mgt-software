@@ -189,6 +189,13 @@ Create the MySQL database (`CREATE DATABASE ivf;`), then run:
 ```bash
 php artisan migrate --seed
 ```
+This loads demo patients and demo logins, so use it for evaluation only.
+
+For a real clinic, set `APP_ENV=production` and `APP_DEBUG=false` in `.env`, skip the demo data, and create your own administrator:
+```bash
+php artisan migrate --force
+php artisan clinic:create-admin "Dr. Your Name" you@example.com
+```
 
 ### 5. Launch Workstation
 ```bash
@@ -200,7 +207,7 @@ Open your browser and navigate to: `http://127.0.0.1:8000` (or `http://localhost
 
 ## 🔑 Default Clinical Accounts
 
-The seeder initializes demo accounts for immediate clinical evaluation:
+The seeder creates these demo accounts, except when `APP_ENV=production`:
 
 | Clinical Role | Username / Email | Password |
 | :--- | :--- | :--- |
@@ -209,7 +216,7 @@ The seeder initializes demo accounts for immediate clinical evaluation:
 | **Consultant Obstetrician** | `obgyn@aura-ivf.com` | `admin123` |
 | **Senior Clinical Nurse** | `nurse@aura-ivf.com` | `admin123` |
 
-*(1-click role login shortcuts are also provided directly on the login screen).*
+*(1-click role login shortcuts are also provided directly on the login screen when `APP_ENV=local`).*
 
 ---
 

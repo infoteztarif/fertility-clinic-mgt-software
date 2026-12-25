@@ -207,22 +207,23 @@
             @csrf
             <div class="form-group">
                 <label class="form-label" for="email">Staff Email / Username</label>
-                <input type="email" id="email" name="email" class="form-control" value="{{ old('email', 'admin@aura-ivf.com') }}" required autofocus autocomplete="username">
+                <input type="email" id="email" name="email" class="form-control" value="{{ old('email') }}" required autofocus autocomplete="username">
             </div>
 
             <div class="form-group">
                 <label class="form-label" for="password">Password</label>
-                <input type="password" id="password" name="password" class="form-control" value="admin123" required autocomplete="current-password">
+                <input type="password" id="password" name="password" class="form-control" required autocomplete="current-password">
             </div>
 
             <div class="form-group" style="display: flex; align-items: center; gap: 8px;">
-                <input type="checkbox" id="remember" name="remember" value="1" checked style="accent-color: #000000; cursor: pointer;">
+                <input type="checkbox" id="remember" name="remember" value="1" style="accent-color: #000000; cursor: pointer;">
                 <label for="remember" style="font-size: 12px; cursor: pointer; user-select: none;">Keep me signed in on this workstation</label>
             </div>
 
             <button type="submit" class="btn-submit">Sign In to AURA IVF &rarr;</button>
         </form>
 
+        @if(app()->environment('local'))
         <div class="quick-accounts">
             <div class="quick-accounts-title">Quick Demo Login Shortcuts:</div>
             <button type="button" class="quick-btn" onclick="fillLogin('admin@aura-ivf.com', 'admin123')">
@@ -238,6 +239,7 @@
                 <strong>Claire Dupont, RN</strong> Senior Clinical Nurse
             </button>
         </div>
+        @endif
     </div>
 
     <script>

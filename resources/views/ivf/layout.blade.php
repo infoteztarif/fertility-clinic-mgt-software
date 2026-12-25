@@ -874,6 +874,14 @@
                 </div>
             @endif
 
+            @if(session('error'))
+                <div class="alert-box" role="alert">
+                    <div>
+                        <strong>NOTICE:</strong> {{ session('error') }}
+                    </div>
+                </div>
+            @endif
+
             @if($errors->any())
                 <div class="alert-box" style="border-color: #000000; background: #fafafa;">
                     <div>
