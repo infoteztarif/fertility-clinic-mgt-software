@@ -8,7 +8,7 @@
 [![PHP](https://img.shields.io/badge/PHP-8.2%2B-000000.svg?style=for-the-badge&logo=php)](https://php.net)
 [![Framework](https://img.shields.io/badge/Framework-Laravel%2011-000000.svg?style=for-the-badge&logo=laravel)](https://laravel.com)
 [![Regulatory](https://img.shields.io/badge/Compliance-National%20ART%20Act%202021-000000.svg?style=for-the-badge)](#-regulatory-compliance--signed-consent-management)
-[![UI System](https://img.shields.io/badge/UI-100%25%20Monochrome%20Light-000000.svg?style=for-the-badge)](#-design-system--clinical-ui)
+[![UI System](https://img.shields.io/badge/UI-Responsive%20Light-0f6b66.svg?style=for-the-badge)](#-design-system--clinical-ui)
 
 <p align="center">
   <strong>An enterprise-grade, open-source clinical OS built specifically for Fertility Clinics, IVF Hospitals, Embryology Laboratories, and Assisted Reproductive Healthcare Networks.</strong>
@@ -143,8 +143,8 @@ AURA IVF enforces clinical specialty separation so medical staff only interact w
 
 ## 🎨 Design System & Clinical UI
 
-* **100% Monochrome Light Theme:** High-contrast pure white (`#ffffff`) background with deep black (`#000000`) typography and crisp 1px solid borders.
-* **Zero Color Distractions:** Eliminates color fatigue and optimizes visibility in low-light embryology suites and ultrasound scanning rooms.
+* **Calm light theme:** White cards on a soft grey page with one teal accent. Colour is reserved for status (green, amber, red).
+* **Works on phones and tablets:** Collapsible sidebar and scrollable tables.
 * **Regional Clinical Localization:** Pre-configured with India (`+91`) mobile phone inputs and standard ISO date formatting (`YYYY-MM-DD`).
 
 ---
@@ -209,7 +209,13 @@ The seeder initializes demo accounts for immediate clinical evaluation:
 | **Consultant Obstetrician** | `obgyn@aura-ivf.com` | `admin123` |
 | **Senior Clinical Nurse** | `nurse@aura-ivf.com` | `admin123` |
 
-*(1-click role login shortcuts are also provided directly on the login screen).*
+*(1-click shortcuts appear on the login screen only when `APP_ENV=local`.)*
+
+**Production:** set `APP_ENV=production` and `APP_DEBUG=false`. Demo data and accounts are then not seeded. Create the first administrator with:
+
+```bash
+php artisan clinic:create-admin
+```
 
 ---
 

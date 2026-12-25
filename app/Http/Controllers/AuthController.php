@@ -2,13 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Models\User;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    public function showLogin()
+    private const MAX_ATTEMPTS = 5;
+
+    public function showLogin(): View|RedirectResponse
     {
         if (Auth::check()) {
             return redirect()->route('ivf.home');
@@ -17,26 +22,36 @@ class AuthController extends Controller
         return view('ivf.login');
     }
 
-    public function login(Request $request)
+    public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
             'email' => 'required|email',
-            'password' => 'required',
+            'password' => 'required|string',
         ]);
 
-        $remember = $request->boolean('remember');
+        $throttleKey = Str::lower($credentials['email']).'|'.$request->ip();
 
-        if (Auth::attempt($credentials, $remember)) {
-            $request->session()->regenerate();
-            return redirect()->intended(route('ivf.home'))->with('success', 'Authenticated successfully as ' . Auth::user()->name);
+        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return back()->withErrors(['email' => "Too many failed attempts. Try again in {$seconds} seconds."])->onlyInput('email');
         }
 
+        if (Auth::attempt([...$credentials, 'status' => 'Active'], $request->boolean('remember'))) {
+            RateLimiter::clear($throttleKey);
+            $request->session()->regenerate();
+
+            return redirect()->intended(route('ivf.home'))->with('success', 'Signed in as '.Auth::user()->name);
+        }
+
+        RateLimiter::hit($throttleKey);
+
         return back()->withErrors([
-            'email' => 'The provided credentials do not match our records.',
+            'email' => 'The provided credentials do not match an active staff account.',
         ])->onlyInput('email');
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request): RedirectResponse
     {
         Auth::logout();
         $request->session()->invalidate();
@@ -45,4 +60,3 @@ class AuthController extends Controller
         return redirect()->route('login')->with('success', 'You have been logged out securely.');
     }
 }
-
